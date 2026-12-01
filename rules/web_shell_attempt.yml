@@ -1,0 +1,42 @@
+title: Web Shell Like URL Patterns in Web Server Access Log
+id: 9d4e6a12-3c5b-4f70-8a2e-7b1c0d9e2f02
+status: experimental
+description: >
+  Detects HTTP requests whose URL looks like a request for a known web shell
+  file name, a command-execution parameter, or a path traversal towards system
+  files. Attackers probe for these files (or use them after upload) to run
+  commands on the web server.
+references:
+  - https://attack.mitre.org/techniques/T1505/003/
+author: Musa Butt
+date: 2026/12/01
+tags:
+  - attack.persistence
+  - attack.t1505.003
+  - attack.initial_access
+  - attack.t1190
+logsource:
+  category: webserver
+detection:
+  selection_url:
+    cs-uri-stem|contains:
+      - '/shell.php'
+      - '/c99.php'
+      - '/r57.php'
+      - '/wso.php'
+      - '/cmd.php'
+      - '/webshell'
+      - 'cmd='
+      - 'exec('
+      - 'system('
+      - 'base64_decode'
+      - '../../etc/passwd'
+  condition: selection_url
+fields:
+  - c-ip
+  - cs-uri-stem
+  - sc-status
+falsepositives:
+  - Authorised vulnerability scans by the IT team
+  - Legitimate application that uses a cmd= parameter
+level: high
