@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Convert every Sigma rule in rules/ to a grep script in generated/
+set -euo pipefail
+cd "$(dirname "$0")/.."
+python3 scripts/sigma_to_grep.py rules/ssh_failed_login.yml -o generated/ssh_failed_login.sh --log '"${1:-logs/auth.log}"'
+python3 scripts/sigma_to_grep.py rules/web_shell_attempt.yml -o generated/web_shell_attempt.sh --log '"${1:-logs/access.log}"'
+python3 scripts/sigma_to_grep.py rules/windows_lockout.yml   -o generated/windows_lockout.sh   --log '"${1:-logs/windows_security.csv}"'
+echo "Generated:"; ls -1 generated/
