@@ -1,0 +1,33 @@
+title: Repeated Failed SSH Logins (Brute Force)
+id: 5b1f3c0e-7a2d-4e8b-9c41-0a6d2f7e1b01
+status: experimental
+description: >
+  Detects failed SSH password authentication attempts logged by sshd in
+  auth.log. A single failure is normal; many failures from one source IP in a
+  short time indicate password guessing / brute force. Counting per source IP
+  (threshold, e.g. 5 failures in 60 seconds) is done as a post-processing step
+  because plain grep cannot count (see DETECTION_RESULTS.md).
+references:
+  - https://attack.mitre.org/techniques/T1110/001/
+author: Musa Butt
+date: 2026/12/01
+tags:
+  - attack.credential_access
+  - attack.t1110.001
+logsource:
+  product: linux
+  service: sshd
+detection:
+  selection_process:
+    - 'sshd['
+  selection_failure:
+    - 'Failed password for'
+  condition: selection_process and selection_failure
+fields:
+  - Time
+  - Username
+  - SourceIP
+falsepositives:
+  - A user mistyping their password a few times
+  - Misconfigured automation using an old password
+level: medium
