@@ -1,0 +1,60 @@
+name: Handover CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Check required files exist and are not empty
+        run: |
+          for f in README.md IR_PLAYBOOK.md MITRE_MAPPING.md; do
+            if [ ! -s "$f" ]; then
+              echo "Missing or empty file: $f"
+              exit 1
+            fi
+            echo "OK: $f"
+          done
+
+      - name: Check MITRE technique IDs are present
+        run: |
+          grep -Eq 'T[0-9]{4}' MITRE_MAPPING.md || { echo "No MITRE technique IDs found"; exit 1; }
+          echo "MITRE IDs found"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate Sigma rule files (if any)
+        run: |
+          pip install pyyaml
+          python - <<'EOF'
+          import glob, sys, yaml
+          files = [f for f in glob.glob("**/*.yml", recursive=True) + glob.glob("**/*.yaml", recursive=True)
+                   if not f.startswith(".github")]
+          checked, bad = 0, 0
+          for f in files:
+              try:
+                  data = yaml.safe_load(open(f, encoding="utf-8"))
+              except Exception as e:
+                  print(f"YAML error in {f}: {e}")
+                  bad += 1
+                  continue
+              if isinstance(data, dict) and "detection" in data:
+                  checked += 1
+                  missing = [k for k in ("title", "logsource", "detection") if k not in data]
+                  if missing:
+                      print(f"{f}: missing {missing}")
+                      bad += 1
+                  else:
+                      print(f"OK: {f}")
+          print(f"Sigma rules checked: {checked}")
+          sys.exit(1 if bad else 0)
+          EOF
